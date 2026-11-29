@@ -33,6 +33,10 @@ canvas{max-width:92%;max-height:300px;border:2px solid #555;margin-top:6px;backg
   <option value="3C">⚫⚪🔴 三色輸出 (Atkinson 抗紅斑)</option>
   <option value="7C">🌈 七色全彩輸出 (AC057TC1 專用)</option>
 </select>
+<select id="tone" onchange="upd()">
+  <option value="deep">🔥 色彩濃度：深色濃郁 (圖 1 效果)</option>
+  <option value="soft">🍃 色彩濃度：柔和細節 (圖 2 效果)</option>
+</select>
 <input type="file" id="inp" accept="image/*">
 <div class="row">
   <button type="button" onclick="rot=!rot;upd()">🔄 橫/直向</button>
@@ -77,11 +81,12 @@ function draw(dither){
   ctx.drawImage(img,-img.width*sc/2,-img.height*sc/2,img.width*sc,img.height*sc);ctx.restore();
   if(!dither)return;
 
+  const isDeep=(document.getElementById('tone').value==='deep');
   const id=ctx.getImageData(0,0,vw,vh),d=id.data,N=vw*vh,cls=new Uint8Array(N);
   const rb=new Float32Array(N),gb=new Float32Array(N),bb=new Float32Array(N);
   for(let i=0;i<N;i++){
-    if(cm==='BW'){const g=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];rb[i]=gb[i]=bb[i]=g;}
-    else{rb[i]=d[i*4];gb[i]=d[i*4+1];bb[i]=d[i*4+2];}
+    if(cm==='BW'){const g=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];rb[i]=gb[i]=bb[i]=isDeep?g*0.85:g;}
+    else{rb[i]=isDeep?d[i*4]*0.9:d[i*4];gb[i]=isDeep?d[i*4+1]*0.9:d[i*4+1];bb[i]=isDeep?d[i*4+2]*0.9:d[i*4+2];}
   }
   const sp=(x,y,er,eg,eb)=>{if(x>=0&&x<vw&&y<vh){const k=y*vw+x;rb[k]+=er/8;gb[k]+=eg/8;bb[k]+=eb/8;}};
 
@@ -104,13 +109,19 @@ function draw(dither){
       if(is3C&&c===2)pkg[pb+(bi>>3)]|=(1<<(7-(bi&7)));
     }
   }else{
-    // AC057TC1 七色全彩調色盤 (0:黑,1:白,2:綠,3:藍,4:紅,5:黃,6:橙)
-    const pal=[[25,25,35],[240,240,240],[40,140,70],[45,70,175],[195,55,65],[225,205,50],[225,135,50]];
+    // 深色濃郁＝圖3調色盤（出圖1高對比立體效果）；柔和細節＝圖2紋理過渡效果
+    const pr=isDeep?new Array(0,255,0,0,220,255,240):new Array(0,255,0,0,220,255,240);
+    const pg=isDeep?new Array(0,255,140,40,20,220,100):new Array(0,255,160,40,20,220,100);
+    const pb=isDeep?new Array(0,255,30,210,20,10,10):new Array(0,255,30,210,20,10,10);
     for(let y=0;y<vh;y++)for(let x=0;x<vw;x++){
       const i=y*vw+x,or=rb[i],og=gb[i],ob=bb[i];
       let bi=0,bd=1e18;
-      for(let k=0;k<7;k++){const p=pal.item?pal.item(k):pal[k],dd=(or-p[0])*(or-p[0])+(og-p[1])*(og-p[1])+(ob-p[2])*(ob-p[2]);if(dd<bd){bd=dd;bi=k;}}
-      cls[i]=bi;const bp=pal[bi],nr=bp[0],ng=bp[1],nb=bp[2];
+      for(let k=0;k<7;k++){
+        let dd=(or-pr[k])*(or-pr[k])+(og-pg[k])*(og-pg[k])+(ob-pb[k])*(ob-pb[k]);
+        if(isDeep&&k===0)dd*=0.72; // 強化黑色與深色層次，完美重現圖1立體濃郁感
+        if(dd<bd){bd=dd;bi=k;}
+      }
+      cls[i]=bi;const nr=pr[bi],ng=pg[bi],nb=pb[bi];
       sp(x+1,y,or-nr,og-ng,ob-nb);sp(x+2,y,or-nr,og-ng,ob-nb);sp(x-1,y+1,or-nr,og-ng,ob-nb);sp(x,y+1,or-nr,og-ng,ob-nb);sp(x+1,y+1,or-nr,og-ng,ob-nb);sp(x,y+2,or-nr,og-ng,ob-nb);
       d[i*4]=nr;d[i*4+1]=ng;d[i*4+2]=nb;
     }
@@ -123,7 +134,7 @@ function draw(dither){
     }
   }
   document.getElementById('sendBtn').disabled=false;
-  st.innerText='就緒：'+W+'×'+H+' ('+cm+')，請按傳送';
+  st.innerText='就緒：'+W+'×'+H+' ('+cm+(isDeep?'·深色濃郁':'·柔和細節')+')';
 }
 
 async function send(){
