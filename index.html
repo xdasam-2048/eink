@@ -86,7 +86,8 @@ function draw(dither){
   const rb=new Float32Array(N),gb=new Float32Array(N),bb=new Float32Array(N);
   for(let i=0;i<N;i++){
     if(cm==='BW'){const g=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];rb[i]=gb[i]=bb[i]=isDeep?g*0.85:g;}
-    else{rb[i]=isDeep?d[i*4]*0.9:d[i*4];gb[i]=isDeep?d[i*4+1]*0.9:d[i*4+1];bb[i]=isDeep?d[i*4+2]*0.9:d[i*4+2];}
+    //else{rb[i]=isDeep?d[i*4]*0.9:d[i*4];gb[i]=isDeep?d[i*4+1]*0.9:d[i*4+1];bb[i]=isDeep?d[i*4+2]*0.9:d[i*4+2];}
+    else{rb[i]=d[i*4];gb[i]=d[i*4+1];bb[i]=d[i*4+2];}
   }
   const sp=(x,y,er,eg,eb)=>{if(x>=0&&x<vw&&y<vh){const k=y*vw+x;rb[k]+=er/8;gb[k]+=eg/8;bb[k]+=eb/8;}};
 
