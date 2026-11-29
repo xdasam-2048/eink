@@ -23,14 +23,15 @@ canvas{max-width:92%;max-height:300px;border:2px solid #555;margin-top:6px;backg
   <option value="800x480">7.5 / 7.4 吋 大屏 (800×480)</option>
   <option value="640x384">7.5 吋 老款屏 (640×384)</option>
   <option value="648x480">5.73 / 5.83 吋 屏 (648×480)</option>
+  <option value="600x448">5.65 吋 七色全彩 AC057TC1 (600×448)</option>
   <option value="400x300">4.2 吋 屏 HINK-E042A13 (400×300)</option>
   <option value="296x128">2.9 吋 黑白屏 (296×128)</option>
   <option value="250x120">2.13 吋 三色屏 HINK-E0213 (250×120)</option>
-
 </select>
 <select id="col" onchange="upd()">
   <option value="BW">⚫⚪ 純黑白 (Atkinson 推薦算法)</option>
   <option value="3C">⚫⚪🔴 三色輸出 (Atkinson 抗紅斑)</option>
+  <option value="7C">🌈 七色全彩輸出 (AC057TC1 專用)</option>
 </select>
 <input type="file" id="inp" accept="image/*">
 <div class="row">
@@ -46,7 +47,7 @@ canvas{max-width:92%;max-height:300px;border:2px solid #555;margin-top:6px;backg
 <div id="st">請先揀選螢幕尺寸及相片</div>
 <script>
 const SU="6e400001-b5a3-f393-e0a9-e50e24dcca9e",CU="6e400002-b5a3-f393-e0a9-e50e24dcca9e";
-let W=800,H=480,is3C=false,rot=false,ang=0,ox=0,oy=0,img=null,pkg=null,drag=false,lx=0,ly=0;
+let W=800,H=480,cm="BW",rot=false,ang=0,ox=0,oy=0,img=null,pkg=null,drag=false,lx=0,ly=0;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),zm=document.getElementById('zm');
 
 document.getElementById('inp').onchange=function(e){
@@ -61,8 +62,10 @@ cv.addEventListener('touchend',function(){if(img){drag=false;draw(true);}});
 
 function upd(){
   const v=document.getElementById('scr').value,x=v.indexOf('x');
-  W=Number(v.slice(0,x));H=Number(v.slice(x+1));is3C=document.getElementById('col').value==='3C';
-  if(img)draw(true);else{cv.width=rot?H:W;cv.height=rot?W:H;st.innerText='已選：'+W+'×'+H+' ('+(is3C?'三色':'黑白')+')';}
+  W=Number(v.slice(0,x));H=Number(v.slice(x+1));
+  if(W===600&&H===448)document.getElementById('col').value='7C';
+  cm=document.getElementById('col').value;
+  if(img)draw(true);else{cv.width=rot?H:W;cv.height=rot?W:H;st.innerText='已選：'+W+'×'+H+' ('+cm+')';}
 }
 
 function draw(dither){
@@ -77,39 +80,58 @@ function draw(dither){
   const id=ctx.getImageData(0,0,vw,vh),d=id.data,N=vw*vh,cls=new Uint8Array(N);
   const rb=new Float32Array(N),gb=new Float32Array(N),bb=new Float32Array(N);
   for(let i=0;i<N;i++){
-    if(!is3C){const g=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];rb[i]=gb[i]=bb[i]=g;}
+    if(cm==='BW'){const g=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];rb[i]=gb[i]=bb[i]=g;}
     else{rb[i]=d[i*4];gb[i]=d[i*4+1];bb[i]=d[i*4+2];}
   }
-  // Atkinson 抖動 (只擴散 6/8 誤差，高對比零紅斑)
   const sp=(x,y,er,eg,eb)=>{if(x>=0&&x<vw&&y<vh){const k=y*vw+x;rb[k]+=er/8;gb[k]+=eg/8;bb[k]+=eb/8;}};
-  for(let y=0;y<vh;y++)for(let x=0;x<vw;x++){
-    const i=y*vw+x,or=rb[i],og=gb[i],ob=bb[i];
-    const d0=or*or+og*og+ob*ob,d1=(or-255)*(or-255)+(og-255)*(og-255)+(ob-255)*(ob-255);
-    // 提高純紅門檻 (dr^2*1.4)，過濾人臉暖膚色
-    const d2=(is3C&&(or-og>55)&&(or-ob>55))?((or-210)*(or-210)*1.3+(og-25)*(og-25)+(ob-25)*(ob-25)):1e18;
-    const ci=(d2<d0&&d2<d1)?2:(d0<d1?0:1);cls[i]=ci;
-    const nr=ci===1?255:(ci===2?210:0),ng=ci===1?255:(ci===2?25:0),nb=ci===1?255:(ci===2?25:0);
-    const er=or-nr,eg=og-ng,eb=ob-nb;
-    sp(x+1,y,er,eg,eb);sp(x+2,y,er,eg,eb);sp(x-1,y+1,er,eg,eb);sp(x,y+1,er,eg,eb);sp(x+1,y+1,er,eg,eb);sp(x,y+2,er,eg,eb);
-    d[i*4]=nr;d[i*4+1]=ng;d[i*4+2]=nb;
-  }
-  ctx.putImageData(id,0,0);
 
-  const pb=(W*H)/8;pkg=new Uint8Array(is3C?pb*2:pb);
-  for(let hy=0;hy<H;hy++)for(let hx=0;hx<W;hx++){
-    const vx=rot?hy:hx,vy=rot?(W-1)-hx:hy,c=cls[vy*vw+vx],bi=hy*W+hx;
-    if(c!==0)pkg[bi>>3]|=(1<<(7-(bi&7)));
-    if(is3C&&c===2)pkg[pb+(bi>>3)]|=(1<<(7-(bi&7)));
+  if(cm!=='7C'){
+    const is3C=(cm==='3C');
+    for(let y=0;y<vh;y++)for(let x=0;x<vw;x++){
+      const i=y*vw+x,or=rb[i],og=gb[i],ob=bb[i];
+      const d0=or*or+og*og+ob*ob,d1=(or-255)*(or-255)+(og-255)*(og-255)+(ob-255)*(ob-255);
+      const d2=(is3C&&(or-og>55)&&(or-ob>55))?((or-210)*(or-210)*1.3+(og-25)*(og-25)+(ob-25)*(ob-25)):1e18;
+      const ci=(d2<d0&&d2<d1)?2:(d0<d1?0:1);cls[i]=ci;
+      const nr=ci===1?255:(ci===2?210:0),ng=ci===1?255:(ci===2?25:0),nb=ci===1?255:(ci===2?25:0);
+      sp(x+1,y,or-nr,og-ng,ob-nb);sp(x+2,y,or-nr,og-ng,ob-nb);sp(x-1,y+1,or-nr,og-ng,ob-nb);sp(x,y+1,or-nr,og-ng,ob-nb);sp(x+1,y+1,or-nr,og-ng,ob-nb);sp(x,y+2,or-nr,og-ng,ob-nb);
+      d[i*4]=nr;d[i*4+1]=ng;d[i*4+2]=nb;
+    }
+    ctx.putImageData(id,0,0);
+    const pb=(W*H)/8;pkg=new Uint8Array(is3C?pb*2:pb);
+    for(let hy=0;hy<H;hy++)for(let hx=0;hx<W;hx++){
+      const vx=rot?hy:hx,vy=rot?(W-1)-hx:hy,c=cls[vy*vw+vx],bi=hy*W+hx;
+      if(c!==0)pkg[bi>>3]|=(1<<(7-(bi&7)));
+      if(is3C&&c===2)pkg[pb+(bi>>3)]|=(1<<(7-(bi&7)));
+    }
+  }else{
+    // AC057TC1 七色全彩調色盤 (0:黑,1:白,2:綠,3:藍,4:紅,5:黃,6:橙)
+    const pal=[[25,25,35],[240,240,240],[40,140,70],[45,70,175],[195,55,65],[225,205,50],[225,135,50]];
+    for(let y=0;y<vh;y++)for(let x=0;x<vw;x++){
+      const i=y*vw+x,or=rb[i],og=gb[i],ob=bb[i];
+      let bi=0,bd=1e18;
+      for(let k=0;k<7;k++){const p=pal.item?pal.item(k):pal[k],dd=(or-p[0])*(or-p[0])+(og-p[1])*(og-p[1])+(ob-p[2])*(ob-p[2]);if(dd<bd){bd=dd;bi=k;}}
+      cls[i]=bi;const bp=pal[bi],nr=bp[0],ng=bp[1],nb=bp[2];
+      sp(x+1,y,or-nr,og-ng,ob-nb);sp(x+2,y,or-nr,og-ng,ob-nb);sp(x-1,y+1,or-nr,og-ng,ob-nb);sp(x,y+1,or-nr,og-ng,ob-nb);sp(x+1,y+1,or-nr,og-ng,ob-nb);sp(x,y+2,or-nr,og-ng,ob-nb);
+      d[i*4]=nr;d[i*4+1]=ng;d[i*4+2]=nb;
+    }
+    ctx.putImageData(id,0,0);
+    pkg=new Uint8Array((W*H)/2);
+    for(let hy=0;hy<H;hy++)for(let hx=0;hx<W;hx+=2){
+      const vx1=rot?hy:hx,vy1=rot?(W-1)-hx:hy;
+      const vx2=rot?hy:(hx+1),vy2=rot?(W-1)-(hx+1):hy;
+      pkg[(hy*W+hx)>>1]=(cls[vy1*vw+vx1]<<4)|cls[vy2*vw+vx2];
+    }
   }
   document.getElementById('sendBtn').disabled=false;
-  st.innerText='就緒：'+W+'×'+H+' ('+(is3C?'三色Atkinson':'黑白Atkinson')+')';
+  st.innerText='就緒：'+W+'×'+H+' ('+cm+')，請按傳送';
 }
 
 async function send(){
   if(!pkg)return;const b=document.getElementById('sendBtn');b.disabled=true;
   try{
     st.innerText="搜尋 E-Ink_Frame...";
-    const dev=await navigator.bluetooth.requestDevice({filters:[{name:"E-Ink_Frame"}],optionalServices:[SU]});
+    const fl=new Array(1);fl.fill({name:"E-Ink_Frame"});const sl=new Array(1);sl.fill(SU);
+    const dev=await navigator.bluetooth.requestDevice({filters:fl,optionalServices:sl});
     st.innerText="連接藍牙...";
     const sv=await dev.gatt.connect(),sr=await sv.getPrimaryService(SU),ch=await sr.getCharacteristic(CU),enc=new TextEncoder();
     await ch.writeValueWithResponse(enc.encode("START"));await new Promise(r=>setTimeout(r,150));
