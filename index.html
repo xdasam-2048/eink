@@ -76,7 +76,7 @@ const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getEl
 
 document.getElementById('inp').onchange=function(e){
   const files=e.target.files;if(!files||!files.length)return;
-  const f=files.item(0)||files;const im=new Image();
+  const f=files.item(0);const im=new Image();
   im.onload=function(){img=im;ang=ox=oy=0;zm.value=1;upd();};im.src=URL.createObjectURL(f);
 };
 zm.oninput=function(){if(img)draw(false);};zm.onchange=function(){if(img)draw(true);};
@@ -185,6 +185,7 @@ async function send(){
       if(i%1920===0)st.innerText='傳送中... '+Math.round(i/pkg.length*100)+'%';
     }
     await new Promise(r=>setTimeout(r,200));await ch.writeValueWithResponse(enc.encode("END"));
+
 st.innerText="✅ 完成！墨水屏正在刷新...";
 setTimeout(function(){dev.gatt.disconnect();b.disabled=(!img);cb.disabled=false;},2000);
 }catch(e){st.innerText="❌ "+e.message;b.disabled=(!img);cb.disabled=false;}
