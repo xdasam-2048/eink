@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>墨水屏藍牙傳圖</title>
 <style>
-body{font-family:-apple-system,sans-serif;background:#121212;color:#fff;text-align:center;padding:12px;margin:0}
+body{font-family:-apple-system,sans-serif;background:#121212;color:#fff;text-align:center;padding:10px;margin:0}
 select,input,button{font-size:15px;padding:10px;margin:4px 0;border-radius:10px;border:none;width:92%;max-width:400px;background:#2a2a2a;color:#fff}
 .row{display:flex;gap:8px;width:92%;max-width:400px;margin:4px auto}
 .row button{width:50%;margin:0;background:#333}
@@ -15,12 +15,12 @@ select,input,button{font-size:15px;padding:10px;margin:4px 0;border-radius:10px;
 #sendBtn{background:#0a84ff;font-weight:bold;font-size:16px}
 #sendBtn:disabled{background:#444;color:#888}
 #clrBtn{background:#3a3a3c;color:#ffd60a;font-weight:bold}
-canvas{max-width:92%;max-height:280px;border:2px solid #555;margin-top:6px;background:#fff;border-radius:6px;touch-action:none}
+canvas{max-width:92%;max-height:270px;border:2px solid #555;margin-top:6px;background:#fff;border-radius:6px;touch-action:none}
 #st{margin-top:8px;color:#30d158;font-weight:bold;font-size:14px}
 </style>
 </head>
 <body>
-<h3>🖼️ iPhone 墨水屏藍牙傳圖</h3>
+<h3>🖼️ iPhone 墨水屏藍牙傳圖 v2.2</h3>
 <select id="scr" onchange="upd()">
   <option value="800x480">7.5 / 7.4 吋 大屏 (800×480)</option>
   <option value="640x384">7.5 吋 老款屏 (640×384)</option>
@@ -74,17 +74,16 @@ const SU="6e400001-b5a3-f393-e0a9-e50e24dcca9e",CU="6e400002-b5a3-f393-e0a9-e50e
 let W=800,H=480,cm="BW",rot=false,ang=0,ox=0,oy=0,img=null,pkg=null,drag=false,lx=0,ly=0;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),st=document.getElementById('st'),zm=document.getElementById('zm'),br=document.getElementById('br'),ct=document.getElementById('ct');
 
-document.getElementById('inp').onchange=function(e){
-  const files=e.target.files;if(!files||!files.length)return;
-  const f=files.item(0);const im=new Image();
-  im.onload=function(){img=im;ang=ox=oy=0;zm.value=1;upd();};im.src=URL.createObjectURL(f);
+document.getElementById('inp').onchange=e=>{
+  const fs=e.target.files;if(!fs||!fs.length)return;
+  const im=new Image();im.onload=()=>{img=im;ang=ox=oy=0;zm.value=1;upd();};im.src=URL.createObjectURL(fs.item(0));
 };
-zm.oninput=function(){if(img)draw(false);};zm.onchange=function(){if(img)draw(true);};
-br.oninput=function(){document.getElementById('brv').innerText=br.value;if(img)draw(true);};
-ct.oninput=function(){document.getElementById('ctv').innerText=Number(ct.value).toFixed(1);if(img)draw(true);};
-cv.addEventListener('touchstart',function(e){if(!img)return;e.preventDefault();if(e.touches.length===1){drag=true;lx=e.touches.item(0).clientX;ly=e.touches.item(0).clientY;}},{passive:false});
-cv.addEventListener('touchmove',function(e){if(!img||!drag)return;e.preventDefault();const r=cv.width/cv.getBoundingClientRect().width;ox+=(e.touches.item(0).clientX-lx)*r;oy+=(e.touches.item(0).clientY-ly)*r;lx=e.touches.item(0).clientX;ly=e.touches.item(0).clientY;draw(false);},{passive:false});
-cv.addEventListener('touchend',function(){if(img){drag=false;draw(true);}});
+zm.oninput=()=>{if(img)draw(false);};zm.onchange=()=>{if(img)draw(true);};
+br.oninput=()=>{document.getElementById('brv').innerText=br.value;if(img)draw(true);};
+ct.oninput=()=>{document.getElementById('ctv').innerText=Number(ct.value).toFixed(1);if(img)draw(true);};
+cv.addEventListener('touchstart',e=>{if(!img)return;e.preventDefault();if(e.touches.length===1){drag=true;lx=e.touches.item(0).clientX;ly=e.touches.item(0).clientY;}},{passive:false});
+cv.addEventListener('touchmove',e=>{if(!img||!drag)return;e.preventDefault();const r=cv.width/cv.getBoundingClientRect().width;ox+=(e.touches.item(0).clientX-lx)*r;oy+=(e.touches.item(0).clientY-ly)*r;lx=e.touches.item(0).clientX;ly=e.touches.item(0).clientY;draw(false);},{passive:false});
+cv.addEventListener('touchend',()=>{if(img){drag=false;draw(true);}});
 
 function upd(){
   const v=document.getElementById('scr').value,x=v.indexOf('x');
@@ -103,59 +102,57 @@ function draw(dither){
   ctx.drawImage(img,-img.width*sc/2,-img.height*sc/2,img.width*sc,img.height*sc);ctx.restore();
   if(!dither)return;
 
-  const isDeep=(document.getElementById('tone').value==='deep'),isFS=(document.getElementById('alg').value==='fs');
+  const isDeep=document.getElementById('tone').value==='deep',isFS=document.getElementById('alg').value==='fs';
   const bOff=Number(br.value),cFac=Number(ct.value);
   const id=ctx.getImageData(0,0,vw,vh),d=id.data,N=vw*vh,cls=new Uint8Array(N);
   const rb=new Float32Array(N),gb=new Float32Array(N),bb=new Float32Array(N);
   const adj=v=>Math.min(255,Math.max(0,(v-128)*cFac+128+bOff));
   for(let i=0;i<N;i++){
-    const r0=adj(d[i*4]),g0=adj(d[i*4+1]),b0=adj(d[i*4+2]);
-    if(cm==='BW'){const g=0.299*r0+0.587*g0+0.114*b0;rb[i]=gb[i]=bb[i]=g;}
-    else{rb[i]=r0;gb[i]=g0;bb[i]=b0;}
+    const r0=adj(d.at(i*4)),g0=adj(d.at(i*4+1)),b0=adj(d.at(i*4+2));
+    if(cm==='BW'){const g=0.299*r0+0.587*g0+0.114*b0;rb.fill(g,i,i+1);gb.fill(g,i,i+1);bb.fill(g,i,i+1);}
+    else{rb.fill(r0,i,i+1);gb.fill(g0,i,i+1);bb.fill(b0,i,i+1);}
   }
-  const sp=(x,y,er,eg,eb,w)=>{if(x>=0&&x<vw&&y<vh){const k=y*vw+x;rb[k]+=er*w;gb[k]+=eg*w;bb[k]+=eb*w;}};
+  const sp=(x,y,er,eg,eb,w)=>{if(x>=0&&x<vw&&y<vh){const k=y*vw+x;rb.fill(rb.at(k)+er*w,k,k+1);gb.fill(gb.at(k)+eg*w,k,k+1);bb.fill(bb.at(k)+eb*w,k,k+1);}};
   const diff=(x,y,er,eg,eb)=>{
     if(isFS){sp(x+1,y,er,eg,eb,7/16);sp(x-1,y+1,er,eg,eb,3/16);sp(x,y+1,er,eg,eb,5/16);sp(x+1,y+1,er,eg,eb,1/16);}
     else{sp(x+1,y,er,eg,eb,0.125);sp(x+2,y,er,eg,eb,0.125);sp(x-1,y+1,er,eg,eb,0.125);sp(x,y+1,er,eg,eb,0.125);sp(x+1,y+1,er,eg,eb,0.125);sp(x,y+2,er,eg,eb,0.125);}
   };
 
   if(cm!=='7C'){
-    const is3C=(cm==='3C');
+    const is3C=cm==='3C';
     for(let y=0;y<vh;y++)for(let x=0;x<vw;x++){
-      const i=y*vw+x,or=rb[i],og=gb[i],ob=bb[i];
+      const i=y*vw+x,or=rb.at(i),og=gb.at(i),ob=bb.at(i);
       const d0=or*or+og*og+ob*ob,d1=(or-255)*(or-255)+(og-255)*(og-255)+(ob-255)*(ob-255);
-      const d2=(is3C&&(or-og>55)&&(or-ob>55))?((or-210)*(or-210)*1.3+(og-25)*(og-25)+(ob-25)*(ob-25)):1e18;
-      const ci=(d2<d0&&d2<d1)?2:(d0<d1?0:1);cls[i]=ci;
+      const d2=(is3C&&or-og>55&&or-ob>55)?((or-210)*(or-210)*1.3+(og-25)*(og-25)+(ob-25)*(ob-25)):1e18;
+      const ci=(d2<d0&&d2<d1)?2:(d0<d1?0:1);cls.fill(ci,i,i+1);
       const nr=ci===1?255:(ci===2?210:0),ng=ci===1?255:(ci===2?25:0),nb=ci===1?255:(ci===2?25:0);
-      diff(x,y,or-nr,og-ng,ob-nb);
-      d[i*4]=nr;d[i*4+1]=ng;d[i*4+2]=nb;
+      diff(x,y,or-nr,og-ng,ob-nb);d.fill(nr,i*4,i*4+1);d.fill(ng,i*4+1,i*4+2);d.fill(nb,i*4+2,i*4+3);
     }
     ctx.putImageData(id,0,0);
     const pb=(W*H)/8;pkg=new Uint8Array(is3C?pb*2:pb);
     for(let hy=0;hy<H;hy++)for(let hx=0;hx<W;hx++){
-      const vx=rot?hy:hx,vy=rot?(W-1)-hx:hy,c=cls[vy*vw+vx],bi=hy*W+hx;
-      if(c!==0)pkg[bi>>3]|=(1<<(7-(bi&7)));
-      if(is3C&&c===2)pkg[pb+(bi>>3)]|=(1<<(7-(bi&7)));
+      const vx=rot?hy:hx,vy=rot?(W-1)-hx:hy,c=cls.at(vy*vw+vx),bi=hy*W+hx;
+      if(c!==0)pkg.fill(pkg.at(bi>>3)|(1<<(7-(bi&7))),bi>>3,(bi>>3)+1);
+      if(is3C&&c===2)pkg.fill(pkg.at(pb+(bi>>3))|(1<<(7-(bi&7))),pb+(bi>>3),pb+(bi>>3)+1);
     }
   }else{
     const pr=Uint8Array.of(0,255,0,0,220,255,240),pg=Uint8Array.of(0,255,160,40,20,220,100),pb=Uint8Array.of(0,255,30,210,20,10,10);
     for(let y=0;y<vh;y++)for(let x=0;x<vw;x++){
-      const i=y*vw+x,or=rb[i],og=gb[i],ob=bb[i];
+      const i=y*vw+x,or=rb.at(i),og=gb.at(i),ob=bb.at(i);
       let bi=0,bd=1e18;
       for(let k=0;k<7;k++){
         let dd=(or-pr.at(k))*(or-pr.at(k))+(og-pg.at(k))*(og-pg.at(k))+(ob-pb.at(k))*(ob-pb.at(k));
         if(isDeep&&k===0)dd*=0.48;
         if(dd<bd){bd=dd;bi=k;}
       }
-      cls[i]=bi;const nr=pr.at(bi),ng=pg.at(bi),nb=pb.at(bi);
-      diff(x,y,or-nr,og-ng,ob-nb);
-      d[i*4]=nr;d[i*4+1]=ng;d[i*4+2]=nb;
+      cls.fill(bi,i,i+1);const nr=pr.at(bi),ng=pg.at(bi),nb=pb.at(bi);
+      diff(x,y,or-nr,og-ng,ob-nb);d.fill(nr,i*4,i*4+1);d.fill(ng,i*4+1,i*4+2);d.fill(nb,i*4+2,i*4+3);
     }
     ctx.putImageData(id,0,0);
     pkg=new Uint8Array((W*H)/2);
     for(let hy=0;hy<H;hy++)for(let hx=0;hx<W;hx+=2){
       const vx1=rot?hy:hx,vy1=rot?(W-1)-hx:hy,vx2=rot?hy:(hx+1),vy2=rot?(W-1)-(hx+1):hy;
-      pkg[(hy*W+hx)>>1]=(cls[vy1*vw+vx1]<<4)|cls[vy2*vw+vx2];
+      pkg.fill((cls.at(vy1*vw+vx1)<<4)|cls.at(vy2*vw+vx2),(hy*W+hx)>>1,((hy*W+hx)>>1)+1);
     }
   }
   document.getElementById('sendBtn').disabled=false;
@@ -184,9 +181,11 @@ async function send(){
       await ch.writeValueWithoutResponse(pkg.slice(i,i+160));await new Promise(r=>setTimeout(r,22));
       if(i%1920===0)st.innerText='傳送中... '+Math.round(i/pkg.length*100)+'%';
     }
-
-await new Promise(r=>setTimeout(r,200));await ch.writeValueWithResponse(enc.encode("END"));
-st.innerText="✅ 完成！墨水屏正在刷新...";
-setTimeout(function(){dev.gatt.disconnect();b.disabled=(!img);cb.disabled=false;},2000);
-}catch(e){st.innerText="❌ "+e.message;b.disabled=(!img);cb.disabled=false;}
+    await new Promise(r=>setTimeout(r,200));await ch.writeValueWithResponse(enc.encode("END"));
+    st.innerText="✅ 完成！墨水屏正在刷新...";
+    setTimeout(()=>{dev.gatt.disconnect();b.disabled=!img;cb.disabled=false;},2000);
+  }catch(e){st.innerText="❌ "+e.message;b.disabled=!img;cb.disabled=false;}
 }
+</script>
+</body>
+</html>
