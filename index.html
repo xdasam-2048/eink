@@ -138,16 +138,16 @@ function draw(dither){
       if(is3C&&c===2)pkg[pb+(bi>>3)]|=(1<<(7-(bi&7)));
     }
   }else{
-    const pr=new Array(0,255,0,0,220,255,240),pg=new Array(0,255,160,40,20,220,100),pb=new Array(0,255,30,210,20,10,10);
+    const pr=Uint8Array.of(0,255,0,0,220,255,240),pg=Uint8Array.of(0,255,160,40,20,220,100),pb=Uint8Array.of(0,255,30,210,20,10,10);
     for(let y=0;y<vh;y++)for(let x=0;x<vw;x++){
       const i=y*vw+x,or=rb[i],og=gb[i],ob=bb[i];
       let bi=0,bd=1e18;
       for(let k=0;k<7;k++){
-        let dd=(or-pr[k])*(or-pr[k])+(og-pg[k])*(og-pg[k])+(ob-pb[k])*(ob-pb[k]);
+        let dd=(or-pr.at(k))*(or-pr.at(k))+(og-pg.at(k))*(og-pg.at(k))+(ob-pb.at(k))*(ob-pb.at(k));
         if(isDeep&&k===0)dd*=0.48;
         if(dd<bd){bd=dd;bi=k;}
       }
-      cls[i]=bi;const nr=pr[bi],ng=pg[bi],nb=pb[bi];
+      cls[i]=bi;const nr=pr.at(bi),ng=pg.at(bi),nb=pb.at(bi);
       diff(x,y,or-nr,og-ng,ob-nb);
       d[i*4]=nr;d[i*4+1]=ng;d[i*4+2]=nb;
     }
@@ -184,8 +184,8 @@ async function send(){
       await ch.writeValueWithoutResponse(pkg.slice(i,i+160));await new Promise(r=>setTimeout(r,22));
       if(i%1920===0)st.innerText='傳送中... '+Math.round(i/pkg.length*100)+'%';
     }
-    await new Promise(r=>setTimeout(r,200));await ch.writeValueWithResponse(enc.encode("END"));
 
+await new Promise(r=>setTimeout(r,200));await ch.writeValueWithResponse(enc.encode("END"));
 st.innerText="✅ 完成！墨水屏正在刷新...";
 setTimeout(function(){dev.gatt.disconnect();b.disabled=(!img);cb.disabled=false;},2000);
 }catch(e){st.innerText="❌ "+e.message;b.disabled=(!img);cb.disabled=false;}
