@@ -30,7 +30,7 @@ canvas{max-width:92%;max-height:270px;border:2px solid #555;margin-top:6px;backg
   <option value="296x152">2.66 吋 三色屏 P266010 (296×152)</option>
   <option value="296x128">2.9 吋 黑白屏 (296×128)</option>
   <option value="250x120">2.13 吋 三色屏 HINK-E0213 (250×120)</option>
-  
+  <option value="212x104">2.13 吋 三色屏 A1360067-00 (212×104)</option>
 
 </select>
 <select id="col" onchange="upd()">
@@ -174,8 +174,10 @@ async function send(){
   if(!pkg)return;const b=document.getElementById('sendBtn'),cb=document.getElementById('clrBtn');b.disabled=cb.disabled=true;
   try{
     st.innerText="搜尋 E-Ink_Frame...";
-    const fl=new Array(1);fl.fill({name:"E-Ink_Frame"});const sl=new Array(1);sl.fill(SU);
-    const dev=await navigator.bluetooth.requestDevice({filters:fl,optionalServices:sl});
+    // const fl=new Array(1);fl.fill({name:"E-Ink_Frame"});const sl=new Array(1);sl.fill(SU);
+    // const dev=await navigator.bluetooth.requestDevice({filters:fl,optionalServices:sl});
+    const sl=new Array(1);sl.fill(SU);
+    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:sl});
     st.innerText="連接藍牙...";
     const sv=await dev.gatt.connect(),sr=await sv.getPrimaryService(SU),ch=await sr.getCharacteristic(CU),enc=new TextEncoder();
     await ch.writeValueWithResponse(enc.encode("START"));await new Promise(r=>setTimeout(r,150));
