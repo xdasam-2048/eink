@@ -174,10 +174,10 @@ async function send(){
   if(!pkg)return;const b=document.getElementById('sendBtn'),cb=document.getElementById('clrBtn');b.disabled=cb.disabled=true;
   try{
     st.innerText="搜尋 E-Ink_Frame...";
-    // const fl=new Array(1);fl.fill({name:"E-Ink_Frame"});const sl=new Array(1);sl.fill(SU);
-    // const dev=await navigator.bluetooth.requestDevice({filters:fl,optionalServices:sl});
-    const sl=new Array(1);sl.fill(SU);
-    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:sl});
+    const fl=new Array(1);fl.fill({name:"E-Ink_Frame"});const sl=new Array(1);sl.fill(SU);
+    const dev=await navigator.bluetooth.requestDevice({filters:fl,optionalServices:sl});
+    // const sl=new Array(1);sl.fill(SU);
+    // const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:sl});
     st.innerText="連接藍牙...";
     const sv=await dev.gatt.connect(),sr=await sv.getPrimaryService(SU),ch=await sr.getCharacteristic(CU),enc=new TextEncoder();
     await ch.writeValueWithResponse(enc.encode("START"));await new Promise(r=>setTimeout(r,150));
